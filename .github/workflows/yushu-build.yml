@@ -1,0 +1,59 @@
+name: Build Yushu Pan 1.0 (Windows x64)
+
+# 御庶网盘1.0 专用精简构建：只编 Windows x64，上传成品 zip。
+# 刻意不依赖原项目的 checks.yml（那会跑全套测试，含与本项目无关的第三方依赖冲突），
+# 也不依赖任何 release secret：构建配置用 config/build.community.json，
+# 其中 announcementsUrl="" + controlEnabled=false -> 走内置单条公告分支。
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yushu-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      PUB_HOSTED_URL: https://pub.dev
+      FLUTTER_STORAGE_BASE_URL: https://storage.googleapis.com
+      GOPROXY: https://proxy.golang.org,direct
+      GOTOOLCHAIN: go1.24.7
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+
+      - name: Build Windows x64 from source
+        run: |
+          ./tool/build-windows.ps1 -Architecture x64 -BuildConfig config/build.community.json
+          if ($LASTEXITCODE -ne 0) { throw 'Windows build failed.' }
+
+      - name: Verify built exe exists
+        run: |
+          $exe = 'build/windows/x64/runner/Release/asterlink.exe'
+          if (-not (Test-Path -LiteralPath $exe)) { throw "Missing built exe: $exe" }
+          Get-Item -LiteralPath $exe | Select-Object FullName, Length, LastWriteTime
+
+      - name: Package release
+        run: |
+          $src = 'build/windows/x64/runner/Release'
+          Compress-Archive -Path "$src/*" -DestinationPath 'yushu-pan-1.0-windows-x64.zip' -Force
+          Get-Item -LiteralPath 'yushu-pan-1.0-windows-x64.zip' | Select-Object FullName, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yushu-pan-1.0-windows-x64
+          path: yushu-pan-1.0-windows-x64.zip
+          retention-days: 90
+          if-no-files-found: error
