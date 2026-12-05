@@ -1,6 +1,7 @@
 import '../domain/announcements.dart';
 
 /// 御庶网盘定制：内置单条常见问题公告，离线可读、不被远端覆盖。
+/// 公告区只保留"软件常见问题说明"这一条（用户指令1）。
 const builtinAnnouncement = AnnouncementMessage(
   id: 'builtin-faq',
   title: r'''📢 重要！重要！重要！软件常见问题说明''',
