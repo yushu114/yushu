@@ -24,6 +24,7 @@ import 'download_concurrency_dialog.dart';
 import 'link_opening_page.dart';
 import 'player_components_page.dart';
 import 'about_dialog.dart';
+import '../data/builtin_whatsnew.dart';
 
 class MinePage extends StatelessWidget {
   const MinePage(this.services, {super.key, this.linkLauncher});
@@ -738,6 +739,48 @@ class MinePage extends StatelessWidget {
           ),
         );
 
+  /// 御庶网盘定制：离线展示 2.6.0 更新说明（帮助与诊断 → 使用帮助）。
+  Future<void> _showWhatsNew(BuildContext context) => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('2.6.0 更新说明'),
+      content: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < builtinWhatsNew.length; i++) ...[
+              Padding(
+                padding: EdgeInsets.only(top: i == 0 ? 0 : 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${i + 1}. ',
+                      style: TextStyle(height: 1.6, color: secondary(context)),
+                    ),
+                    Expanded(
+                      child: SelectableText(
+                        builtinWhatsNew[i],
+                        style: const TextStyle(height: 1.6),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('关闭'),
+        ),
+      ],
+    ),
+  );
+
   Widget _help(BuildContext context) => _expandable(
     context,
     storageKey: 'mine-help-diagnostics',
@@ -756,15 +799,8 @@ class MinePage extends StatelessWidget {
         context,
         CupertinoIcons.question_circle,
         '使用帮助',
-        services.control.config.helpUrl?.host ?? '暂未提供帮助链接',
-        () {
-          final url = services.control.config.helpUrl;
-          if (url == null) {
-            message(context, '暂未提供帮助链接');
-          } else {
-            openRemoteLink(context, url, launcher: linkLauncher);
-          }
-        },
+        '2.6.0 更新说明',
+        () => _showWhatsNew(context),
       ),
       _tile(
         context,
